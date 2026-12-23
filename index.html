@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jyotishya Vani — Astrology</title>
+  <style>
+    :root {
+      --bg: #0c0714;
+      --card: #1a1028;
+      --accent: #f59e0b;
+      --accent-soft: #fde68a;
+      --violet: #a78bfa;
+      --text: #f5f3ff;
+      --muted: #c4b5fd;
+      --border: #3b2659;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #281542, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 16px 42px;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header { text-align: center; padding: 10px 0 16px; }
+    header h1 { font-size: 1.9rem; color: var(--accent-soft); letter-spacing: 0.4px; }
+    .visit-stats {
+      margin-top: 8px;
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      font-size: 0.82rem;
+    }
+    .visit-pill {
+      background: rgba(26, 16, 40, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      color: var(--accent-soft);
+    }
+    .top-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 18px;
+    }
+    button.pill {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 0.86rem;
+    }
+    button.pill.active {
+      background: var(--accent); color: #190e02; border-color: var(--accent); font-weight: 700;
+    }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+      padding: 24px 20px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px; margin-top: 10px;
+    }
+    .field label {
+      display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 6px;
+    }
+    .field input, .field select {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: rgba(12, 7, 20, 0.75);
+      color: var(--text); font-size: 0.95rem;
+    }
+    .actions {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px;
+    }
+    .btn-primary {
+      background: var(--accent); color: #190e02; border: none; border-radius: 12px;
+      padding: 12px 24px; font-weight: 700; font-size: 1rem; cursor: pointer;
+    }
+    .btn-secondary {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 18px; font-size: 0.94rem; cursor: pointer;
+    }
+    .result-wrap { margin-top: 22px; display: none; }
+    .result-wrap.show { display: block; }
+    .hero-sign {
+      text-align: center; padding: 18px; border-radius: 18px;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.18), rgba(0, 0, 0, 0.25));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      margin-bottom: 16px;
+    }
+    .hero-sign .glyph { font-size: 2.8rem; margin-bottom: 6px; }
+    .hero-sign h2 { font-size: 1.45rem; color: var(--accent-soft); }
+    .hero-sign p { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .cards-3 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .info-card {
+      background: rgba(12, 7, 20, 0.55); border: 1px solid var(--border);
+      border-radius: 15px; padding: 14px;
+    }
+    .info-card .k { font-size: 0.78rem; color: var(--violet); text-transform: uppercase; letter-spacing: 0.6px; }
+    .info-card .v { font-size: 1.12rem; font-weight: 700; color: var(--accent-soft); margin-top: 4px; }
+    .reading-box {
+      background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; line-height: 1.75; color: var(--text);
+      margin-bottom: 14px;
+    }
+    .reading-box h3 { color: var(--accent-soft); font-size: 1.05rem; margin-bottom: 6px; }
+    .lucky-row {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px;
+    }
+    .lucky-chip {
+      background: rgba(167, 139, 250, 0.14); border: 1px solid rgba(167, 139, 250, 0.4);
+      color: var(--accent-soft); border-radius: 999px; padding: 6px 13px; font-size: 0.86rem;
+    }
+    .status { text-align: center; font-size: 0.85rem; color: var(--muted); min-height: 1.3em; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔮 Jyotishya Vani</h1>
+      <div class="visit-stats">
+        <span id="visitsPill" class="visit-pill">👥 సందర్శకులు: —</span>
+        <span id="readingsPill" class="visit-pill">✨ జాతకాలు: —</span>
+      </div>
+    </header>
+
+    <div class="top-bar">
+      <button id="langTe" class="pill active">తెలుగు</button>
+      <button id="langEn" class="pill">English</button>
+      <button id="toggleVoice" class="pill active">🗣️ Voice: ON</button>
+      <button id="toggleSound" class="pill active">🔔 Chime: ON</button>
+    </div>
+
+    <section class="panel">
+      <div class="form-grid">
+        <div class="field">
+          <label id="lblName" for="nameInput">పేరు (Name)</label>
+          <input id="nameInput" type="text" placeholder="ఉదా: కార్తీక్" />
+        </div>
+        <div class="field">
+          <label id="lblDob" for="dobInput">పుట్టిన తేదీ (Date of Birth)</label>
+          <input id="dobInput" type="date" />
+        </div>
+        <div class="field">
+          <label id="lblTime" for="timeInput">పుట్టిన సమయం (Time — Optional)</label>
+          <input id="timeInput" type="time" />
+        </div>
+        <div class="field">
+          <label id="lblPlace" for="placeInput">పుట్టిన ఊరు (Birthplace — Optional)</label>
+          <input id="placeInput" type="text" placeholder="ఉదా: నల్గొండ / హైదరాబాద్" />
+        </div>
+        <div class="field">
+          <label id="lblFocus" for="focusSelect">ప్రధాన దృష్టి (Focus Area)</label>
+          <select id="focusSelect">
+            <option value="career">వృత్తి &amp; విజయం (Career)</option>
+            <option value="wealth">సంపద &amp; స్థిరత్వం (Wealth)</option>
+            <option value="peace">మనశ్శాంతి &amp; ఆరోగ్యం (Peace)</option>
+            <option value="relationships">కుటుంబం &amp; బంధాలు (Family)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="generateBtn" class="btn-primary">✨ జాతకం చెప్పండి</button>
+        <button id="speakBtn" class="btn-secondary">🔊 వినండి</button>
+        <button id="resetBtn" class="btn-secondary">↺ Reset</button>
+      </div>
+      <div id="statusText" class="status"></div>
+
+      <div id="resultWrap" class="result-wrap">
+        <div class="hero-sign">
+          <div id="signGlyph" class="glyph">♈</div>
+          <h2 id="signTitle">రాశి</h2>
+          <p id="signSubtitle"></p>
+        </div>
+
+        <div class="cards-3">
+          <div class="info-card">
+            <div id="kElement" class="k">మూలకం</div>
+            <div id="vElement" class="v">—</div>
+          </div>
+          <div class="info-card">
+            <div id="kLifePath" class="k">జన్మ సంఖ్య</div>
+            <div id="vLifePath" class="v">—</div>
+          </div>
+          <div class="info-card">
+            <div id="kPlanet" class="k">గ్రహ బలం</div>
+            <div id="vPlanet" class="v">—</div>
+          </div>
+        </div>
+
+        <div class="reading-box">
+          <h3 id="hToday">ఈరోజు జాతక సూచన</h3>
+          <p id="pToday"></p>
+        </div>
+
+        <div class="reading-box">
+          <h3 id="hFocus">ఎంచుకున్న అంశంపై మార్గదర్శనం</h3>
+          <p id="pFocus"></p>
+          <div id="luckyRow" class="lucky-row"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const ZODIAC = [
+      { key: 'capricorn', glyph: '♑', en: 'Capricorn', te: 'మకరం', elEn: 'Earth', elTe: 'భూమి', planetEn: 'Saturn (Shani)', planetTe: 'శని', start: [12, 22], end: [1, 19] },
+      { key: 'aquarius', glyph: '♒', en: 'Aquarius', te: 'కుంభం', elEn: 'Air', elTe: 'వాయువు', planetEn: 'Saturn', planetTe: 'శని', start: [1, 20], end: [2, 18] },
+      { key: 'pisces', glyph: '♓', en: 'Pisces', te: 'మీనం', elEn: 'Water', elTe: 'జలం', planetEn: 'Jupiter (Guru)', planetTe: 'గురువు', start: [2, 19], end: [3, 20] },
+      { key: 'aries', glyph: '♈', en: 'Aries', te: 'మేషం', elEn: 'Fire', elTe: 'అగ్ని', planetEn: 'Mars (Kuja)', planetTe: 'కుజుడు', start: [3, 21], end: [4, 19] },
+      { key: 'taurus', glyph: '♉', en: 'Taurus', te: 'వృషభం', elEn: 'Earth', elTe: 'భూమి', planetEn: 'Venus (Sukra)', planetTe: 'శుక్రుడు', start: [4, 20], end: [5, 20] },
+      { key: 'gemini', glyph: '♊', en: 'Gemini', te: 'మిథునం', elEn: 'Air', elTe: 'వాయువు', planetEn: 'Mercury (Budha)', planetTe: 'బుధుడు', start: [5, 21], end: [6, 20] },
+      { key: 'cancer', glyph: '♋', en: 'Cancer', te: 'కర్కాటకం', elEn: 'Water', elTe: 'జలం', planetEn: 'Moon (Chandra)', planetTe: 'చంద్రుడు', start: [6, 21], end: [7, 22] },
+      { key: 'leo', glyph: '♌', en: 'Leo', te: 'సింహం', elEn: 'Fire', elTe: 'అగ్ని', planetEn: 'Sun (Surya)', planetTe: 'సూర్యుడు', start: [7, 23], end: [8, 22] },
+      { key: 'virgo', glyph: '♍', en: 'Virgo', te: 'కన్య', elEn: 'Earth', elTe: 'భూమి', planetEn: 'Mercury', planetTe: 'బుధుడు', start: [8, 23], end: [9, 22] },
+      { key: 'libra', glyph: '♎', en: 'Libra', te: 'తుల', elEn: 'Air', elTe: 'వాయువు', planetEn: 'Venus', planetTe: 'శుక్రుడు', start: [9, 23], end: [10, 22] },
+      { key: 'scorpio', glyph: '♏', en: 'Scorpio', te: 'వృశ్చికం', elEn: 'Water', elTe: 'జలం', planetEn: 'Mars', planetTe: 'కుజుడు', start: [10, 23], end: [11, 21] },
+      { key: 'sagittarius', glyph: '♐', en: 'Sagittarius', te: 'ధనుస్సు', elEn: 'Fire', elTe: 'అగ్ని', planetEn: 'Jupiter', planetTe: 'గురువు', start: [11, 22], end: [12, 21] }
+    ];
+
+    const FOCUS_TEXT = {
+      career: {
+        te: 'మీ కృషికి తగిన గుర్తింపు లభించే సమయం. ముఖ్యమైన నిర్ణయాల్లో తొందరపడకుండా స్పష్టమైన ప్రణాళికతో ముందుకెళ్లండి.',
+        en: 'Steady recognition favors your effort. Plan deliberately rather than rushing major commitments.'
+      },
+      wealth: {
+        te: 'ఖర్చుల నియంత్రణ, దీర్ఘకాలిక ఆస్తుల పరిరక్షణ లాభిస్తాయి. నమ్మకమైన భాగస్వామ్యాలపై దృష్టి పెట్టండి.',
+        en: 'Disciplined spending and long-term asset protection stand out. Favor transparent, durable agreements.'
+      },
+      peace: {
+        te: 'మనసును తేలికగా ఉంచే అలవాట్లు, విశ్రాంతి మీకు కొత్త బలాన్ని ఇస్తాయి. అనవసర చర్చలకు దూరంగా ఉండండి.',
+        en: 'Rest and grounding routines restore your clarity. Step back from unnecessary noise.'
+      },
+      relationships: {
+        te: 'కుటుంబ సభ్యులతో సంభాషణలు స్పష్టతను తెస్తాయి. ఓపిక, గౌరవం మీ బంధాలను మరింత బలోపేతం చేస్తాయి.',
+        en: 'Open conversations bring warmth and alignment. Patience and respect strengthen close ties.'
+      }
+    };
+
+    const COLORS_TE = ['బంగారు పసుపు', 'ఎరుపు', 'తెలుపు', 'ఆకుపచ్చ', 'నీలం', 'కుంకుమ'];
+    const COLORS_EN = ['Golden Amber', 'Crimson', 'Pearl White', 'Emerald', 'Indigo', 'Saffron'];
+
+    let lang = 'te';
+    let voiceOn = true;
+    let soundOn = true;
+    let lastSpokenText = '';
+    let lastReading = null;
+
+    function getZodiac(month, day) {
+      for (const z of ZODIAC) {
+        const [sm, sd] = z.start;
+        const [em, ed] = z.end;
+        if (sm <= em) {
+          if ((month === sm && day >= sd) || (month === em && day <= ed) || (month > sm && month < em)) return z;
+        } else {
+          if ((month === sm && day >= sd) || (month === em && day <= ed) || month > sm || month < em) return z;
+        }
+      }
+      return ZODIAC[0];
+    }
+
+    function calcLifePath(dobStr) {
+      const digits = (dobStr || '').replace(/[^0-9]/g, '');
+      if (!digits) return 7;
+      let sum = digits.split('').reduce((a, b) => a + Number(b), 0);
+      while (sum > 9 && sum !== 11 && sum !== 22) {
+        sum = String(sum).split('').reduce((a, b) => a + Number(b), 0);
+      }
+      return sum;
+    }
+
+    function playChime() {
+      if (!soundOn) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [440, 660, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.14 / (i + 1), now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.5);
+      });
+    }
+
+    function speakText(text) {
+      if (!voiceOn || !('speechSynthesis' in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang === 'te' ? 'te-IN' : 'en-IN';
+      utter.rate = 0.88;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function renderReading(r) {
+      const wrap = document.getElementById('resultWrap');
+      wrap.classList.add('show');
+      const z = r.zodiac;
+
+      document.getElementById('signGlyph').textContent = z.glyph;
+      document.getElementById('signTitle').textContent = lang === 'te'
+        ? `${r.name ? r.name + ' — ' : ''}${z.te} రాశి`
+        : `${r.name ? r.name + ' — ' : ''}${z.en}`;
+      document.getElementById('signSubtitle').textContent = lang === 'te'
+        ? `${r.dob}${r.time ? ' • ' + r.time : ''}${r.place ? ' • ' + r.place : ''}`
+        : `${r.dob}${r.time ? ' • ' + r.time : ''}${r.place ? ' • ' + r.place : ''}`;
+
+      document.getElementById('kElement').textContent = lang === 'te' ? 'మూలకం' : 'Element';
+      document.getElementById('vElement').textContent = lang === 'te' ? z.elTe : z.elEn;
+
+      document.getElementById('kLifePath').textContent = lang === 'te' ? 'జన్మ సంఖ్య' : 'Life Path';
+      document.getElementById('vLifePath').textContent = String(r.lifePath);
+
+      document.getElementById('kPlanet').textContent = lang === 'te' ? 'గ్రహ బలం' : 'Ruling Planet';
+      document.getElementById('vPlanet').textContent = lang === 'te' ? z.planetTe : z.planetEn;
+
+      document.getElementById('hToday').textContent = lang === 'te' ? 'ఈరోజు జాతక సూచన' : 'Today’s Guidance';
+      document.getElementById('pToday').textContent = lang === 'te'
+        ? `${z.te} రాశి మరియు ${r.lifePath} జన్మ సంఖ్య ప్రకారం ఈరోజు ఆత్మవిశ్వాసం నిలకడగా ఉంటుంది. ప్రశాంతంగా ఆరంభించిన పనులు పూర్తవుతాయి.`
+        : `For ${z.en} with Life Path ${r.lifePath}, steady resolve supports you today. Tasks begun with calm focus move forward cleanly.`;
+
+      document.getElementById('hFocus').textContent = lang === 'te' ? 'ఎంచుకున్న అంశంపై మార్గదర్శనం' : 'Focus Insight';
+      document.getElementById('pFocus').textContent = FOCUS_TEXT[r.focus][lang];
+
+      const luckyColor = lang === 'te' ? COLORS_TE[r.lifePath % COLORS_TE.length] : COLORS_EN[r.lifePath % COLORS_EN.length];
+      const luckyNum = ((r.lifePath * 2 - 1) % 9) + 1;
+      document.getElementById('luckyRow').innerHTML = `
+        <span class="lucky-chip">${lang === 'te' ? 'అదృష్ట సంఖ్య' : 'Lucky No'}: ${luckyNum}</span>
+        <span class="lucky-chip">${lang === 'te' ? 'అనుకూల రంగు' : 'Color'}: ${luckyColor}</span>
+      `;
+
+      lastSpokenText = `${document.getElementById('signTitle').textContent}. ${document.getElementById('pToday').textContent} ${document.getElementById('pFocus').textContent}`;
+    }
+
+    function applyLabels() {
+      document.getElementById('lblName').textContent = lang === 'te' ? 'పేరు (Name)' : 'Name';
+      document.getElementById('lblDob').textContent = lang === 'te' ? 'పుట్టిన తేదీ (DOB)' : 'Date of Birth';
+      document.getElementById('lblTime').textContent = lang === 'te' ? 'పుట్టిన సమయం (Optional)' : 'Birth Time (Optional)';
+      document.getElementById('lblPlace').textContent = lang === 'te' ? 'పుట్టిన ఊరు (Optional)' : 'Birthplace (Optional)';
+      document.getElementById('lblFocus').textContent = lang === 'te' ? 'ప్రధాన దృష్టి' : 'Focus Area';
+      document.getElementById('generateBtn').textContent = lang === 'te' ? '✨ జాతకం చెప్పండి' : '✨ Generate Reading';
+      document.getElementById('speakBtn').textContent = lang === 'te' ? '🔊 వినండి' : '🔊 Listen';
+      updateCounterPills(currentVisits, currentReadings);
+      if (lastReading) renderReading(lastReading);
+    }
+
+    // Counters (CounterAPI + localStorage fallback)
+    const COUNTER_NS = 'amarkanthjinna-jyotishya-vani';
+    let currentVisits = 0;
+    let currentReadings = 0;
+
+    function updateCounterPills(visits, readings) {
+      document.getElementById('visitsPill').textContent = lang === 'te'
+        ? `👥 సందర్శకులు: ${visits}`
+        : `👥 Visits: ${visits}`;
+      document.getElementById('readingsPill').textContent = lang === 'te'
+        ? `✨ జాతకాలు: ${readings}`
+        : `✨ Readings: ${readings}`;
+    }
+
+    async function hitCounter(key, increment) {
+      const localKey = 'jv_' + key;
+      let val = Number(localStorage.getItem(localKey) || '0') + (increment ? 1 : 0);
+      localStorage.setItem(localKey, String(val));
+      try {
+        const url = increment
+          ? `https://api.counterapi.dev/v1/${COUNTER_NS}/${key}/up`
+          : `https://api.counterapi.dev/v1/${COUNTER_NS}/${key}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (typeof data.count === 'number') {
+            val = Math.max(val, data.count);
+            localStorage.setItem(localKey, String(val));
+          }
+        }
+      } catch (_) {}
+      return val;
+    }
+
+    async function initCounters() {
+      const visited = sessionStorage.getItem('jv_visited') === '1';
+      currentVisits = await hitCounter('visits', !visited);
+      if (!visited) sessionStorage.setItem('jv_visited', '1');
+      currentReadings = await hitCounter('readings', false);
+      updateCounterPills(currentVisits, currentReadings);
+    }
+
+    document.getElementById('generateBtn').onclick = async () => {
+      const dobVal = document.getElementById('dobInput').value;
+      if (!dobVal) {
+        document.getElementById('statusText').textContent = lang === 'te'
+          ? 'దయచేసి పుట్టిన తేదీ నమోదు చేయండి.'
+          : 'Please enter a date of birth.';
+        return;
+      }
+      const [y, m, d] = dobVal.split('-').map(Number);
+      const zodiac = getZodiac(m, d);
+      const lifePath = calcLifePath(dobVal);
+      lastReading = {
+        name: document.getElementById('nameInput').value.trim(),
+        dob: dobVal,
+        time: document.getElementById('timeInput').value,
+        place: document.getElementById('placeInput').value.trim(),
+        focus: document.getElementById('focusSelect').value,
+        zodiac,
+        lifePath
+      };
+      renderReading(lastReading);
+      playChime();
+      speakText(lastSpokenText);
+      document.getElementById('statusText').textContent = '';
+      currentReadings = await hitCounter('readings', true);
+      updateCounterPills(currentVisits, currentReadings);
+    };
+
+    document.getElementById('speakBtn').onclick = () => {
+      if (lastSpokenText) speakText(lastSpokenText);
+    };
+
+    document.getElementById('resetBtn').onclick = () => {
+      ['nameInput', 'dobInput', 'timeInput', 'placeInput'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      lastReading = null;
+      lastSpokenText = '';
+      document.getElementById('resultWrap').classList.remove('show');
+      document.getElementById('statusText').textContent = '';
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+
+    document.getElementById('langTe').onclick = (e) => {
+      lang = 'te';
+      e.target.classList.add('active');
+      document.getElementById('langEn').classList.remove('active');
+      applyLabels();
+    };
+    document.getElementById('langEn').onclick = (e) => {
+      lang = 'en';
+      e.target.classList.add('active');
+      document.getElementById('langTe').classList.remove('active');
+      applyLabels();
+    };
+    document.getElementById('toggleVoice').onclick = (e) => {
+      voiceOn = !voiceOn;
+      e.target.classList.toggle('active', voiceOn);
+      e.target.textContent = voiceOn ? '🗣️ Voice: ON' : '🤐 Voice: OFF';
+      if (!voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+    document.getElementById('toggleSound').onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.classList.toggle('active', soundOn);
+      e.target.textContent = soundOn ? '🔔 Chime: ON' : '🔕 Chime: OFF';
+    };
+
+    initCounters();
+  </script>
+</body>
+</html>
