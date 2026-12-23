@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dishti Harathii</title>
+  <style>
+    :root {
+      --bg: #120904;
+      --card: #1f1208;
+      --accent: #f59e0b;
+      --accent-soft: #fde68a;
+      --text: #fef3c7;
+      --muted: #d6b98a;
+      --border: #4a2a10;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #2d1606, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 16px 38px;
+    }
+    .container { max-width: 700px; margin: 0 auto; }
+    header { text-align: center; padding: 10px 0 14px; }
+    header h1 { font-size: 1.85rem; color: var(--accent-soft); letter-spacing: 0.4px; }
+    .top-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 18px;
+    }
+    button.pill {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 13px; border-radius: 999px; cursor: pointer; font-size: 0.86rem;
+    }
+    button.pill.active {
+      background: var(--accent); color: #1c0f03; border-color: var(--accent); font-weight: 600;
+    }
+    .page { display: none; }
+    .page.active { display: block; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 24px 20px; text-align: center;
+    }
+    .upload-frame {
+      width: 220px; height: 220px; margin: 12px auto 18px;
+      border-radius: 24px; border: 2px dashed var(--accent);
+      background: radial-gradient(circle, #381b07 0%, #140903 78%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden; position: relative; cursor: pointer;
+    }
+    .upload-frame img { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .upload-frame.has-photo img { display: block; }
+    .upload-frame .photo-icon { font-size: 3.4rem; line-height: 1; margin-bottom: 8px; }
+    .upload-frame.has-photo .photo-icon,
+    .upload-frame.has-photo .photo-label { display: none; }
+    .photo-label { color: var(--muted); font-size: 0.92rem; }
+    .actions {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px;
+    }
+    .btn-primary {
+      background: var(--accent); color: #1a0d02; border: none; border-radius: 12px;
+      padding: 12px 22px; font-weight: 700; font-size: 1rem; cursor: pointer;
+    }
+    .btn-secondary {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 18px; font-size: 0.94rem; cursor: pointer;
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 12px; margin: 14px 0 18px;
+    }
+    .card {
+      background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border); border-radius: 15px;
+      padding: 14px; cursor: pointer; text-align: left;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28); }
+    .card .icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 8px; color: var(--accent-soft);
+    }
+    .card h3 { font-size: 1rem; color: var(--accent-soft); }
+    .card p { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+    /* Outer wrapper allows outward dishti trails to escape cleanly beyond the photo frame */
+    .stage-wrap {
+      position: relative;
+      width: 310px; height: 310px;
+      margin: 6px auto 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stage {
+      position: relative; width: 245px; height: 245px;
+      border-radius: 24px; overflow: visible; border: 2px solid rgba(245, 158, 11, 0.55);
+      background: radial-gradient(circle, #381b07 0%, #140903 78%);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 36px rgba(245, 158, 11, 0.28);
+      z-index: 2;
+    }
+    .stage-clip {
+      position: relative; width: 100%; height: 100%; border-radius: 22px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stage img.subject-photo { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .stage.has-photo img.subject-photo { display: block; }
+    .stage .fallback-symbol { font-size: 3.6rem; }
+    .stage.has-photo .fallback-symbol { display: none; }
+
+    /* Outward dark-smoke / shadow-pull rings showing dishti leaving the subject */
+    .drain-ring {
+      position: absolute; inset: -6px; border-radius: 28px; pointer-events: none;
+      border: 2px dashed rgba(148, 163, 184, 0.45);
+      opacity: 0;
+    }
+    .stage.active .drain-ring {
+      animation: drainExpand 2.4s ease-out infinite;
+    }
+    .stage.active .drain-ring:nth-child(2) { animation-delay: 0.8s; }
+    .stage.active .drain-ring:nth-child(3) { animation-delay: 1.6s; }
+    @keyframes drainExpand {
+      0% { transform: scale(0.96); opacity: 0.72; border-color: rgba(120, 113, 108, 0.75); }
+      60% { opacity: 0.35; border-color: rgba(245, 158, 11, 0.45); }
+      100% { transform: scale(1.28); opacity: 0; border-color: rgba(253, 224, 71, 0); }
+    }
+
+    /* Streaming outward dishti wisps (dark shadow pulling away -> golden release) */
+    .dishti-wisp {
+      position: absolute;
+      left: 50%; top: 50%;
+      pointer-events: none;
+      font-size: 1.15rem;
+      filter: grayscale(0.65) brightness(0.75) blur(0.4px);
+      animation: dishtiExit 1.9s cubic-bezier(0.22, 0.8, 0.36, 1) forwards;
+      z-index: 4;
+    }
+    @keyframes dishtiExit {
+      0% {
+        transform: translate(-50%, -50%) translate(0px, 0px) scale(0.7) rotate(0deg);
+        opacity: 0.92;
+        filter: grayscale(0.85) brightness(0.55) blur(0.6px);
+      }
+      55% {
+        opacity: 0.78;
+        filter: grayscale(0.35) brightness(0.95) blur(0.2px);
+      }
+      100% {
+        transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) scale(1.45) rotate(var(--rot));
+        opacity: 0;
+        filter: grayscale(0) brightness(1.35) blur(1.4px);
+      }
+    }
+
+    .aura-overlay {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle, transparent 45%, rgba(245, 158, 11, 0.25) 80%, rgba(251, 191, 36, 0.52) 100%);
+      opacity: 0; transition: opacity 0.3s ease;
+    }
+    .stage.active .aura-overlay { opacity: 1; animation: auraPulse 2.2s ease-in-out infinite; }
+    @keyframes auraPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.98; }
+    }
+    .harathi-orbit { position: absolute; inset: -18px; pointer-events: none; display: none; z-index: 5; }
+    .stage.active .harathi-orbit { display: block; animation: orbitSpin 3.4s linear infinite; }
+    .harathi-item {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      font-size: 2.35rem; filter: drop-shadow(0 0 14px #f59e0b);
+    }
+    @keyframes orbitSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Authentic Village "Thu Thu" Ward-Off Burst Overlay */
+    .thu-overlay {
+      position: absolute; inset: 0; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(18, 9, 4, 0.56);
+      opacity: 0; transition: opacity 0.18s ease;
+      z-index: 7; border-radius: 22px;
+    }
+    .thu-overlay.show { opacity: 1; }
+    .thu-text {
+      font-size: 1.65rem; font-weight: 800; color: #fef08a;
+      text-shadow: 0 0 18px rgba(245, 158, 11, 0.9), 0 2px 6px #000;
+      animation: thuPop 0.55s ease-out;
+      text-align: center; padding: 0 12px;
+    }
+    @keyframes thuPop {
+      0% { transform: scale(0.55); opacity: 0; }
+      45% { transform: scale(1.18); opacity: 1; }
+      100% { transform: scale(1.0); opacity: 1; }
+    }
+
+    .chant {
+      background: rgba(0, 0, 0, 0.3); border-radius: 12px; padding: 14px;
+      margin: 12px 0; font-size: 0.98rem; line-height: 1.6; color: var(--accent-soft);
+    }
+    .speech-status {
+      font-size: 0.86rem; color: var(--muted); min-height: 1.35em; margin-bottom: 8px;
+    }
+    .vibes-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px; margin: 14px 0 14px;
+    }
+    .vibe-chip {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 14px;
+      padding: 12px;
+      color: var(--accent-soft);
+      font-size: 0.92rem;
+      font-weight: 600;
+      animation: vibeFloat 2.8s ease-in-out infinite;
+    }
+    .vibe-chip:nth-child(2) { animation-delay: 0.35s; }
+    .vibe-chip:nth-child(3) { animation-delay: 0.7s; }
+    .vibe-chip:nth-child(4) { animation-delay: 1.05s; }
+    @keyframes vibeFloat {
+      0%, 100% { transform: translateY(0px); box-shadow: 0 0 0 rgba(245,158,11,0); }
+      50% { transform: translateY(-3px); box-shadow: 0 0 18px rgba(245,158,11,0.22); }
+    }
+    .blessing-box {
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.24), rgba(0, 0, 0, 0.38));
+      border: 1px solid var(--accent); border-radius: 18px; padding: 20px;
+      margin: 12px 0 18px; color: var(--accent-soft); line-height: 1.75;
+      box-shadow: 0 0 32px rgba(245, 158, 11, 0.18);
+    }
+    .blessing-box h3 { font-size: 1.3rem; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🪔 Dishti Harathii</h1>
+    </header>
+
+    <div class="top-bar">
+      <button id="langEn" class="pill">English</button>
+      <button id="langTe" class="pill active">తెలుగు (Telugu)</button>
+      <button id="toggleSound" class="pill active">🔔 Sound: ON</button>
+      <button id="toggleSpeech" class="pill active">🗣️ Voice: ON</button>
+    </div>
+
+    <!-- PAGE 1: Photo Upload -->
+    <section id="page1" class="page active">
+      <div class="panel">
+        <label id="uploadFrame" class="upload-frame" for="photoInput">
+          <img id="previewPhoto" alt="Selected photo" />
+          <div class="photo-icon">📷</div>
+          <div id="uploadLabel" class="photo-label">ఫోటో అప్‌లోడ్ చేయండి</div>
+        </label>
+        <input id="photoInput" type="file" accept="image/*" style="display:none;" />
+
+        <div class="actions">
+          <label class="btn-secondary" for="photoInput" style="cursor:pointer;">📷 Choose Photo</label>
+          <button id="clearPhotoBtn" class="btn-secondary" style="display:none;">✕ Clear</button>
+          <button id="toPage2Btn" class="btn-primary">Continue →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: Select Voice/Presence & Dishti Type -->
+    <section id="page2" class="page">
+      <div class="panel">
+        <h2 id="whoHeading">ఎవరి స్వరంతో / ఎవరు</h2>
+        <div id="whoGrid" class="grid"></div>
+
+        <h2 id="selectHeading" style="margin-top: 8px;">దిష్టి ఎంచుకోండి</h2>
+        <div id="optionsGrid" class="grid"></div>
+
+        <div class="actions">
+          <button id="backToPage1Btn" class="btn-secondary">← Back</button>
+          <button id="toPage3Btn" class="btn-primary">Proceed to Harathi →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: Live Dishti Harathi + Outward Dishti Release + Auto Village Thu-Thu -->
+    <section id="page3" class="page">
+      <div class="panel">
+        <div class="stage-wrap">
+          <div id="stage" class="stage active">
+            <div class="drain-ring"></div>
+            <div class="drain-ring"></div>
+            <div class="drain-ring"></div>
+            <div class="stage-clip">
+              <img id="stagePhoto" class="subject-photo" alt="Harathi subject" />
+              <div id="fallbackSymbol" class="fallback-symbol">🪔</div>
+              <div class="aura-overlay"></div>
+              <div id="thuOverlay" class="thu-overlay">
+                <div id="thuText" class="thu-text">తూ... తూ... తూ...</div>
+              </div>
+            </div>
+            <div class="harathi-orbit">
+              <div id="orbitIcon" class="harathi-item">🪔</div>
+            </div>
+          </div>
+        </div>
+
+        <h2 id="activeTitle">కర్పూరం హారతి</h2>
+        <div id="chantBox" class="chant"></div>
+        <div id="speechStatus" class="speech-status"></div>
+
+        <div class="actions">
+          <button id="replayChantBtn" class="btn-secondary">🔊 మళ్ళీ పఠించండి</button>
+          <button id="completeBtn" class="btn-primary">✨ Complete &amp; Bless</button>
+          <button id="backToPage2Btn" class="btn-secondary">← Change</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: Confidence & Positive Vibes -->
+    <section id="page4" class="page">
+      <div class="panel">
+        <div style="font-size:3rem; margin-bottom:8px;">✨🪔✨</div>
+        <div id="blessingBox" class="blessing-box"></div>
+        <div id="vibesGrid" class="vibes-grid"></div>
+        <div class="actions">
+          <button id="replayBlessingBtn" class="btn-secondary">🔊 Read Again</button>
+          <button id="restartBtn" class="btn-primary">Start Again</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const ROLE_SVGS = {
+      amma: `
+        <svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden="true">
+          <circle cx="24" cy="9.5" r="5" fill="#3b1d0e"/>
+          <path d="M12 22c0-7.5 5.4-13 12-13s12 5.5 12 13v4H12v-4z" fill="#3b1d0e"/>
+          <circle cx="24" cy="21" r="7.5" fill="#f6c49a"/>
+          <circle cx="24" cy="16.5" r="1.8" fill="#dc2626"/>
+          <path d="M18.5 21.5h3M26.5 21.5h3" stroke="#29150a" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M21 25.2c1.8 1.4 4.2 1.4 6 0" stroke="#7c2d12" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M10 42c1-7 6.2-11.5 14-11.5S37 35 38 42" fill="#b45309"/>
+          <path d="M13 33.5l11 7.5 11-7.5" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="24" cy="34.5" r="2" fill="#fbbf24"/>
+        </svg>`,
+      wife: `
+        <svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden="true">
+          <path d="M12 25c0-10 5.5-16 12-16s12 6 12 16v3H12v-3z" fill="#2b140a"/>
+          <circle cx="24" cy="20.5" r="7.2" fill="#f9cba3"/>
+          <path d="M22.2 16.3l1.8-1.5 1.8 1.5-1.8 1.8-1.8-1.8z" fill="#e11d48"/>
+          <path d="M18.5 21h3M26.5 21h3" stroke="#29150a" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M21.5 24.8c1.5 1.2 3.5 1.2 5 0" stroke="#9f1239" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="16.5" cy="22.5" r="1.5" fill="#fbbf24"/>
+          <circle cx="31.5" cy="22.5" r="1.5" fill="#fbbf24"/>
+          <path d="M11 42c1-6.8 6-11.5 13-11.5S36 35.2 37 42" fill="#be123c"/>
+          <path d="M14 33l10 7.5L34 33" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+      father: `
+        <svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden="true">
+          <path d="M15.5 17.5c1.5-5.5 5-8.5 8.5-8.5s7 3 8.5 8.5" fill="#291d17"/>
+          <circle cx="24" cy="20" r="7.4" fill="#ebba8e"/>
+          <path d="M21 15.8h6" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+          <path d="M24 15.8v4.2" stroke="#dc2626" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M18.5 20.5h3M26.5 20.5h3" stroke="#1f140e" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M19.5 24.8c2.8 1.5 6.2 1.5 9 0" stroke="#3b261b" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M10 42c1.2-7 6.5-11.5 14-11.5S36.8 35 38 42" fill="#fef3c7"/>
+          <path d="M17 31.5l7 7 7-7" stroke="#b45309" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+      attha: `
+        <svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden="true">
+          <circle cx="24" cy="9" r="5" fill="#a8a29e"/>
+          <path d="M12.5 22c0-7.2 5.2-12.5 11.5-12.5S35.5 14.8 35.5 22v4h-23v-4z" fill="#78716c"/>
+          <circle cx="24" cy="21" r="7.2" fill="#f5c399"/>
+          <circle cx="24" cy="16.5" r="2" fill="#b91c1c"/>
+          <path d="M18.8 21.5h2.6M26.6 21.5h2.6" stroke="#29150a" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M21.2 25.2c1.8 1.2 3.8 1.2 5.6 0" stroke="#7c2d12" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M10.5 42c1-6.8 6-11.5 13.5-11.5S36.5 35.2 37.5 42" fill="#6d28d9"/>
+          <path d="M14 33.5l10 7 10-7" stroke="#fde68a" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>`,
+      tantrikudu: `
+        <svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden="true">
+          <path d="M14 31c1-6 4.5-9.5 10-9.5s9 3.5 10 9.5" fill="#f59e0b" opacity="0.22"/>
+          <circle cx="24" cy="19.5" r="7.2" fill="#e8c39e"/>
+          <path d="M17.5 15.5h13" stroke="#fef08a" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M24 11.5v8.5" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="24" cy="15.5" r="1.6" fill="#f59e0b"/>
+          <path d="M18.5 20.8h3M26.5 20.8h3" stroke="#1c1917" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M19.5 25c2.6 1.8 6.4 1.8 9 0" stroke="#44403c" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M11 42c1.2-6.8 6.2-11.2 13-11.2S35.8 35.2 37 42" fill="#7c2d12"/>
+          <path d="M18 32l6 8 6-8" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M37 11l2.2 4.5L44 17l-4.8 1.5L37 23l-2.2-4.5L30 17l4.8-1.5L37 11z" fill="#fde047"/>
+        </svg>`
+    };
+
+    const WHO_OPTIONS = [
+      {
+        id: 'amma',
+        title: 'Amma',
+        teTitle: 'అమ్మ',
+        rate: 0.82,
+        pitch: 1.08,
+        voiceHints: ['shruti', 'mohini', 'heera', 'kalpana', 'kavya', 'priya', 'female', 'woman', 'samantha', 'veena', 'lekha'],
+        vibeTe: 'అంతా తొలగిపోయింది... ధైర్యంగా ముందుకు సాగు.',
+        vibeEn: 'Warm, steady care surrounds you... step forward with calm confidence.'
+      },
+      {
+        id: 'wife',
+        title: 'Wife',
+        teTitle: 'భార్య',
+        rate: 0.90,
+        pitch: 1.14,
+        voiceHints: ['kavya', 'priya', 'shruti', 'female', 'woman', 'google', 'samantha'],
+        vibeTe: 'ప్రేమ, నమ్మకం, తోడు ఎప్పుడూ నీ వెంటే... నీ ప్రతి అడుగులోనూ విజయం.',
+        vibeEn: 'Support, warmth, and trust stay right beside you in every step.'
+      },
+      {
+        id: 'father',
+        title: 'Father',
+        teTitle: 'నాన్న',
+        rate: 0.82,
+        pitch: 0.88,
+        voiceHints: ['ravi', 'prabhu', 'male', 'man', 'daniel', 'rishi'],
+        vibeTe: 'అచంచలమైన ధైర్యం, ఆత్మవిశ్వాసం నీ సొంతం... ఏదీ నిన్ను ఆపలేదు.',
+        vibeEn: 'Unshakeable strength and clarity are yours... nothing can hold you back.'
+      },
+      {
+        id: 'attha',
+        title: 'Attha / Peddhamma',
+        teTitle: 'అత్త / పెద్దమ్మ',
+        rate: 0.80,
+        pitch: 1.02,
+        voiceHints: ['kalpana', 'heera', 'mohini', 'female', 'woman'],
+        vibeTe: 'శుభసంకల్పాలు, దీవెనలు నిన్ను ఎప్పుడూ కాపాడుతూనే ఉంటాయి.',
+        vibeEn: 'Blessings of wisdom and protection stay with you.'
+      },
+      {
+        id: 'tantrikudu',
+        title: 'Tantrikudu',
+        teTitle: 'తాంత్రికుడు',
+        rate: 0.76,
+        pitch: 0.76,
+        voiceHints: ['rishi', 'daniel', 'ravi', 'male', 'man', 'deep'],
+        vibeTe: 'చుట్టూ ఉన్న బంధనాలు, దృష్టి తొలగిపోయి... దృఢమైన శక్తి నిలిచింది.',
+        vibeEn: 'Every lingering shadow is severed... firm inner power stands clear.'
+      }
+    ];
+
+    const DISHTI_OPTIONS = [
+      {
+        id: 'karpooram',
+        icon: '🪔',
+        title: 'Karpooram Harathi',
+        teTitle: 'కర్పూరం హారతి',
+        subtitle: 'Camphor flame',
+        mantraTe: 'కన్నుమూసి ప్రశాంతంగా ఉండు. ఓం భూర్భువస్సువః. తత్సవితుర్వరేణ్యం. ఈ కర్పూర హారతితో దిష్టి అంతా కరిగిపోవాలి. ప్రశాంతత, ఆత్మవిశ్వాసం నిండాలి.',
+        mantraEn: 'Close your eyes and breathe calmly. Om Bhur Bhuvah Svah. Let every trace of heaviness melt away into quiet strength.'
+      },
+      {
+        id: 'chepuru',
+        icon: '🧹',
+        title: 'Chepuru Dishti',
+        teTitle: 'చేపురు దిష్టి',
+        subtitle: 'Traditional sweeping release',
+        mantraTe: 'ఈ చేపురుతో చుట్టూ ఉన్న నరదృష్టి, దుష్టశక్తులు, అలసట అంతా బయటకు ఊడ్చివేయాలి. ఇల్లు, మనసు పూర్తిగా శుభ్రంగా, తేలికగా మారాలి.',
+        mantraEn: 'With this traditional sweep, every lingering shadow and heavy gaze is cleared outward, leaving space pure and light.'
+      },
+      {
+        id: 'nimmakaya',
+        icon: '🍋',
+        title: 'Nimmakaya Dishti',
+        teTitle: 'నిమ్మకాయ దిష్టి',
+        subtitle: 'Lemon protection',
+        mantraTe: 'ఓం శ్రీ మహా గణపతయే నమః. ఎవరి చెడు కన్ను, నరదృష్టి ఇక్కడ నిలవకూడదు. అన్నీ తొలగిపోయి తేలికైన మనసు, స్పష్టత కలగాలి.',
+        mantraEn: 'Om Sri Maha Ganapataye Namah. Every heavy glance clears away, leaving clarity, light, and ease.'
+      },
+      {
+        id: 'mirapakaya-uppu',
+        icon: '🌶️',
+        title: 'Mirapakaya & Uppu',
+        teTitle: 'మిరపకాయ & ఉప్పు',
+        subtitle: 'Chili & rock salt',
+        mantraTe: 'ఓం నరసింహాయ నమః. ఉన్న అలసట, అడ్డంకులు, నరదృష్టి ఇప్పుడే తొలగిపోవాలి. మనసంతా తేలికై ధైర్యం నిండాలి.',
+        mantraEn: 'Om Narasimhaya Namah. All friction and outer noise dissolve right now, making way for steady courage.'
+      },
+      {
+        id: 'salt-water',
+        icon: '🧂',
+        title: 'Uppu Neeru',
+        teTitle: 'ఉప్పు నీరు దిష్టి',
+        subtitle: 'Salt water cleansing',
+        mantraTe: 'ఓం ఆపః పునంతు పృథివీం. ఈ చల్లని శుద్ధితో మనసులోని ఒత్తిడి తొలగిపోయి, ప్రశాంతమైన శక్తి కలగాలి.',
+        mantraEn: 'Om Apah Punantu Prithivim. Calm cleansing washes away tension and restores quiet inner balance.'
+      },
+      {
+        id: 'kobbari',
+        icon: '🥥',
+        title: 'Kobbari Kaya',
+        teTitle: 'కొబ్బరికాయ దిష్టి',
+        subtitle: 'Auspicious coconut',
+        mantraTe: 'ఓం శాంతిః శాంతిః శాంతిః. వేసే ప్రతి అడుగులోనూ విజయం, రక్షణ ఉండాలి. అంతా మంచే జరగాలి.',
+        mantraEn: 'Om Shanti Shanti Shantih. Every step ahead carries protection, momentum, and auspiciousness.'
+      },
+      {
+        id: 'gummadikaya',
+        icon: '🎃',
+        title: 'Gummadikaya Dishti',
+        teTitle: 'గుమ్మడికాయ దిష్టి',
+        subtitle: 'Home & prosperity',
+        mantraTe: 'ఓం సర్వ విఘ్న నాశనాయ నమః. ఇంటికి, కుటుంబానికి ఆయురారోగ్యాలు, సకల శుభాలు, ఐశ్వర్యం కలగాలి.',
+        mantraEn: 'Om Sarva Vighna Nashanaya Namah. Health, warmth, and lasting abundance stay anchored here.'
+      }
+    ];
+
+    const VIBE_CARDS_TE = [
+      { icon: '⚡', label: 'అచంచల ఆత్మవిశ్వాసం' },
+      { icon: '🌿', label: 'ప్రశాంత మనస్సు' },
+      { icon: '☀️', label: 'స్పష్టమైన దారి' },
+      { icon: '🏆', label: 'విజయ సంకల్పం' }
+    ];
+    const VIBE_CARDS_EN = [
+      { icon: '⚡', label: 'Unshakeable Confidence' },
+      { icon: '🌿', label: 'Calm Mind' },
+      { icon: '☀️', label: 'Clear Direction' },
+      { icon: '🏆', label: 'Winning Momentum' }
+    ];
+
+    let lang = 'te';
+    let soundOn = true;
+    let speechOn = true;
+    let selectedWho = WHO_OPTIONS[0];
+    let selected = DISHTI_OPTIONS[0];
+    let photoUrl = null;
+    let activeTimers = [];
+    let wispInterval = null;
+
+    function clearTimers() {
+      activeTimers.forEach(id => clearTimeout(id));
+      activeTimers = [];
+      if (wispInterval) {
+        clearInterval(wispInterval);
+        wispInterval = null;
+      }
+    }
+
+    function stopAll() {
+      clearTimers();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('speechStatus').textContent = '';
+      document.getElementById('thuOverlay').classList.remove('show');
+    }
+
+    function spawnExitWisps(count = 5) {
+      const stage = document.getElementById('stage');
+      if (!stage) return;
+      const glyphs = selected.id === 'chepuru'
+        ? ['💨', '🌫️', '🧹', '✨']
+        : ['🌫️', '💨', '🌑', '✨'];
+
+      for (let i = 0; i < count; i++) {
+        const wisp = document.createElement('div');
+        wisp.className = 'dishti-wisp';
+        wisp.textContent = glyphs[i % glyphs.length];
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 125 + Math.random() * 55;
+        wisp.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        wisp.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+        wisp.style.setProperty('--rot', `${(Math.random() * 90 - 45).toFixed(0)}deg`);
+        stage.appendChild(wisp);
+        setTimeout(() => wisp.remove(), 1950);
+      }
+    }
+
+    function startDishtiExitStream() {
+      if (wispInterval) clearInterval(wispInterval);
+      spawnExitWisps(6);
+      wispInterval = setInterval(() => {
+        if (document.getElementById('page3').classList.contains('active')) {
+          spawnExitWisps(4);
+        }
+      }, 650);
+    }
+
+    function playTempleBell() {
+      if (!soundOn) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [528, 1056, 1584].forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now);
+        gain.gain.setValueAtTime(idx === 0 ? 0.22 : 0.08 / idx, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 2.3);
+      });
+    }
+
+    function playThuPuffSound(delaySec = 0) {
+      if (!soundOn) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const bufferSize = Math.floor(ctx.sampleRate * 0.22);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1100, ctx.currentTime + delaySec);
+      filter.Q.setValueAtTime(1.4, ctx.currentTime + delaySec);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.28, ctx.currentTime + delaySec);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delaySec + 0.21);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(ctx.currentTime + delaySec);
+    }
+
+    function triggerVillageThuThu(onFinish) {
+      const overlay = document.getElementById('thuOverlay');
+      const thuText = document.getElementById('thuText');
+      const statusEl = document.getElementById('speechStatus');
+
+      const words = lang === 'te'
+        ? ['తూ...', 'తూ... తూ...', 'దిష్టి బయటకు పోయింది!']
+        : ['Thu...', 'Thu... Thu...', 'Dishti cleared out!'];
+
+      overlay.classList.add('show');
+      statusEl.textContent = lang === 'te' ? 'దిష్టి బయటకు వెళ్తోంది...' : 'Releasing outward...';
+
+      [0, 1, 2].forEach((step) => {
+        activeTimers.push(setTimeout(() => {
+          thuText.textContent = words[step];
+          thuText.style.animation = 'none';
+          void thuText.offsetWidth;
+          thuText.style.animation = 'thuPop 0.55s ease-out';
+
+          playThuPuffSound(0);
+          spawnExitWisps(9);
+          if (navigator.vibrate) navigator.vibrate(35);
+        }, step * 750));
+      });
+
+      activeTimers.push(setTimeout(() => {
+        speakWithWho(
+          lang === 'te' ? 'తూ... తూ... తూ... దిష్టి అంతా పోయింది.' : 'Thu... Thu... Thu... Everything heavy is gone.',
+          '',
+          () => {
+            overlay.classList.remove('show');
+            if (onFinish) onFinish();
+          }
+        );
+      }, 2200));
+    }
+
+    function pickVoiceForWho(who, targetLang) {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const prefix = targetLang.split('-')[0].toLowerCase();
+      const matchingLang = voices.filter(v =>
+        v.lang && (v.lang.toLowerCase() === targetLang.toLowerCase() || v.lang.toLowerCase().startsWith(prefix))
+      );
+
+      for (const hint of (who.voiceHints || [])) {
+        const found = matchingLang.find(v => v.name && v.name.toLowerCase().includes(hint));
+        if (found) return found;
+      }
+      if (matchingLang.length > 0) return matchingLang[0];
+
+      const enIn = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en-in'));
+      for (const hint of (who.voiceHints || [])) {
+        const found = enIn.find(v => v.name && v.name.toLowerCase().includes(hint));
+        if (found) return found;
+      }
+      return enIn[0] || null;
+    }
+
+    function speakWithWho(fullText, statusLabel, onDone) {
+      const statusEl = document.getElementById('speechStatus');
+      if (!speechOn || !('speechSynthesis' in window) || !fullText) {
+        if (onDone) onDone();
+        return;
+      }
+      window.speechSynthesis.cancel();
+
+      const langCode = lang === 'te' ? 'te-IN' : 'en-IN';
+      const parts = fullText
+        .split(/(?<=[.!?।])\s+|\s*\.\.\.\s*/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      let idx = 0;
+      const speakNext = () => {
+        if (!speechOn || idx >= parts.length) {
+          statusEl.textContent = '';
+          if (onDone) onDone();
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(parts[idx++]);
+        utter.lang = langCode;
+        utter.rate = selectedWho.rate || 0.85;
+        utter.pitch = selectedWho.pitch || 1.05;
+        utter.volume = 0.96;
+        const voice = pickVoiceForWho(selectedWho, langCode);
+        if (voice) utter.voice = voice;
+
+        if (statusEl && statusLabel) statusEl.textContent = statusLabel;
+        utter.onend = () => { activeTimers.push(setTimeout(speakNext, 420)); };
+        utter.onerror = () => { activeTimers.push(setTimeout(speakNext, 260)); };
+        window.speechSynthesis.speak(utter);
+      };
+
+      if (window.speechSynthesis.getVoices().length === 0) {
+        activeTimers.push(setTimeout(speakNext, 140));
+      } else {
+        speakNext();
+      }
+    }
+
+    function showPage(n) {
+      stopAll();
+      [1, 2, 3, 4].forEach(i => {
+        document.getElementById('page' + i).classList.toggle('active', i === n);
+      });
+    }
+
+    function renderWhoGrid() {
+      const grid = document.getElementById('whoGrid');
+      grid.innerHTML = '';
+      WHO_OPTIONS.forEach(w => {
+        const card = document.createElement('div');
+        card.className = 'card' + (w.id === selectedWho.id ? ' selected' : '');
+        card.innerHTML = `
+          <div class="icon">${ROLE_SVGS[w.id] || '🪔'}</div>
+          <h3>${lang === 'te' ? w.teTitle : w.title}</h3>
+        `;
+        card.onclick = () => {
+          selectedWho = w;
+          renderWhoGrid();
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function renderSelectGrid() {
+      const grid = document.getElementById('optionsGrid');
+      grid.innerHTML = '';
+      DISHTI_OPTIONS.forEach(opt => {
+        const card = document.createElement('div');
+        card.className = 'card' + (opt.id === selected.id ? ' selected' : '');
+        card.innerHTML = `
+          <div class="icon" style="font-size:1.55rem;">${opt.icon}</div>
+          <h3>${lang === 'te' ? opt.teTitle : opt.title}</h3>
+          <p>${opt.subtitle}</p>
+        `;
+        card.onclick = () => {
+          selected = opt;
+          renderSelectGrid();
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function renderHarathiPage() {
+      const stage = document.getElementById('stage');
+      const stagePhoto = document.getElementById('stagePhoto');
+      if (photoUrl) {
+        stage.classList.add('has-photo');
+        stagePhoto.src = photoUrl;
+      } else {
+        stage.classList.remove('has-photo');
+        stagePhoto.removeAttribute('src');
+      }
+      document.getElementById('fallbackSymbol').textContent = selected.icon;
+      document.getElementById('orbitIcon').textContent = selected.icon;
+      document.getElementById('activeTitle').textContent = lang === 'te' ? selected.teTitle : selected.title;
+      document.getElementById('chantBox').textContent = lang === 'te' ? selected.mantraTe : selected.mantraEn;
+      document.getElementById('replayChantBtn').textContent =
+        lang === 'te' ? '🔊 మళ్ళీ పఠించండి' : '🔊 Read Again';
+    }
+
+    function runHarathiSequence() {
+      const text = lang === 'te' ? selected.mantraTe : selected.mantraEn;
+      const statusLabel = lang === 'te' ? 'దిష్టి బయటకు వెళ్తోంది...' : 'Releasing Dishti outward...';
+      playTempleBell();
+      startDishtiExitStream();
+      speakWithWho(text, statusLabel, () => {
+        triggerVillageThuThu(() => {
+          activeTimers.push(setTimeout(() => {
+            showPage(4);
+            renderBlessingPage();
+          }, 550));
+        });
+      });
+    }
+
+    function renderBlessingPage() {
+      const vibeLine = lang === 'te' ? selectedWho.vibeTe : selectedWho.vibeEn;
+      const closingTe = 'ఇప్పుడు నీలో కొత్త శక్తి, ధైర్యం, నమ్మకం నిండాయి. నువ్వు అనుకున్నది తప్పకుండా సాధిస్తావు.';
+      const closingEn = 'Fresh energy, calm power, and belief are inside you now. You are ready for what comes next.';
+      const fullText = (lang === 'te' ? closingTe : closingEn) + ' ' + vibeLine;
+
+      document.getElementById('blessingBox').innerHTML = `
+        <h3>${lang === 'te' ? 'శుభశక్తి & ఆత్మవిశ్వాసం' : 'Positive Vibes & Confidence'}</h3>
+        <p>${fullText}</p>
+      `;
+
+      const cards = lang === 'te' ? VIBE_CARDS_TE : VIBE_CARDS_EN;
+      const vGrid = document.getElementById('vibesGrid');
+      vGrid.innerHTML = '';
+      cards.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'vibe-chip';
+        div.textContent = `${c.icon} ${c.label}`;
+        vGrid.appendChild(div);
+      });
+
+      playTempleBell();
+      speakWithWho(fullText, lang === 'te' ? 'సానుకూల శక్తి...' : 'Positive vibes...');
+    }
+
+    document.getElementById('photoInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      photoUrl = URL.createObjectURL(file);
+      document.getElementById('previewPhoto').src = photoUrl;
+      document.getElementById('uploadFrame').classList.add('has-photo');
+      document.getElementById('clearPhotoBtn').style.display = 'inline-block';
+    });
+
+    document.getElementById('clearPhotoBtn').addEventListener('click', () => {
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      photoUrl = null;
+      document.getElementById('previewPhoto').removeAttribute('src');
+      document.getElementById('photoInput').value = '';
+      document.getElementById('uploadFrame').classList.remove('has-photo');
+      document.getElementById('clearPhotoBtn').style.display = 'none';
+    });
+
+    document.getElementById('toPage2Btn').onclick = () => {
+      renderWhoGrid();
+      renderSelectGrid();
+      showPage(2);
+    };
+    document.getElementById('backToPage1Btn').onclick = () => showPage(1);
+    document.getElementById('toPage3Btn').onclick = () => {
+      showPage(3);
+      renderHarathiPage();
+      runHarathiSequence();
+    };
+    document.getElementById('replayChantBtn').onclick = () => {
+      stopAll();
+      runHarathiSequence();
+    };
+    document.getElementById('backToPage2Btn').onclick = () => {
+      renderWhoGrid();
+      renderSelectGrid();
+      showPage(2);
+    };
+    document.getElementById('completeBtn').onclick = () => {
+      stopAll();
+      triggerVillageThuThu(() => {
+        showPage(4);
+        renderBlessingPage();
+      });
+    };
+    document.getElementById('replayBlessingBtn').onclick = () => renderBlessingPage();
+    document.getElementById('restartBtn').onclick = () => showPage(1);
+
+    document.getElementById('langEn').onclick = (e) => {
+      lang = 'en';
+      e.target.classList.add('active');
+      document.getElementById('langTe').classList.remove('active');
+      document.getElementById('uploadLabel').textContent = 'Upload Photo';
+      document.getElementById('whoHeading').textContent = 'Voice / Presence';
+      document.getElementById('selectHeading').textContent = 'Select Dishti';
+      renderWhoGrid();
+      renderSelectGrid();
+      renderHarathiPage();
+    };
+    document.getElementById('langTe').onclick = (e) => {
+      lang = 'te';
+      e.target.classList.add('active');
+      document.getElementById('langEn').classList.remove('active');
+      document.getElementById('uploadLabel').textContent = 'ఫోటో అప్‌లోడ్ చేయండి';
+      document.getElementById('whoHeading').textContent = 'ఎవరి స్వరంతో / ఎవరు';
+      document.getElementById('selectHeading').textContent = 'దిష్టి ఎంచుకోండి';
+      renderWhoGrid();
+      renderSelectGrid();
+      renderHarathiPage();
+    };
+    document.getElementById('toggleSound').onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.classList.toggle('active', soundOn);
+      e.target.textContent = soundOn ? '🔔 Sound: ON' : '🔕 Sound: OFF';
+    };
+    document.getElementById('toggleSpeech').onclick = (e) => {
+      speechOn = !speechOn;
+      e.target.classList.toggle('active', speechOn);
+      e.target.textContent = speechOn ? '🗣️ Voice: ON' : '🤐 Voice: OFF';
+      if (!speechOn) stopAll();
+    };
+
+    renderWhoGrid();
+    renderSelectGrid();
+  </script>
+</body>
+</html>
